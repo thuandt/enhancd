@@ -5,6 +5,41 @@ __enhancd::history::pick()
 {
   local out log="${ENHANCD_DIR}/enhancd.log"
   _ENHANCD_PICKED=""
+  _ENHANCD_FORGET=""
+
+  # With the zoxide backend the dirs and their order come from zoxide: its
+  # frecency order is what mru wants, and it knows no dir that is gone
+  if ${ENHANCD_HISTORY_ZOXIDE_BACKEND}; then
+    case "${1}" in
+      home)
+        _ENHANCD_PICKED="$(
+          {
+            printf '%s\n' "${HOME}"
+            zoxide query --list --exclude "${PWD}" 2>/dev/null
+          } | __enhancd::command::awk '!seen[$0]++' | __enhancd::filter::exists
+        )"
+        ;;
+      mru)
+        _ENHANCD_PICKED="$(
+          zoxide query --list --exclude "${PWD}" 2>/dev/null \
+            | __enhancd::command::awk '!seen[$0]++' \
+            | __enhancd::filter::exists \
+            | head -n "${ENHANCD_HYPHEN_NUM:-10}"
+        )"
+        ;;
+      history)
+        _ENHANCD_PICKED="$(
+          zoxide query --list --exclude "${PWD}" ${2:+"${2}"} 2>/dev/null \
+            | __enhancd::filter::exists
+        )"
+        ;;
+      *)
+        printf 'enhancd: pick: unknown kind: %s\n' "${1}" >&2
+        return 1
+        ;;
+    esac
+    return $(( ${#_ENHANCD_PICKED} == 0 ))
+  fi
 
   # The list of the log goes through pipes only: held in a variable of
   # this shell, a long one is slow to pass around. find fails when any dir

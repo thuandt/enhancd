@@ -19,6 +19,8 @@ export ENHANCD_LOG_LIMIT
 export ENHANCD_IGNORE
 export ENHANCD_FORGET
 
+export ENHANCD_HISTORY_ZOXIDE_BACKEND="${ENHANCD_HISTORY_ZOXIDE_BACKEND:-false}"
+
 if [[ -n ${BASH_VERSION} ]]; then
   # BASH
   ENHANCD_ROOT="$(builtin cd "$(command dirname "${BASH_SOURCE}")" && pwd)"
@@ -50,6 +52,16 @@ fi
 
 export _ENHANCD_VERSION="$(command cat "${ENHANCD_ROOT}/VERSION" 2>/dev/null)"
 
+# 增加版本标识
+# 形如: Version: 2.5.1 (zoxide 0.9.2)
+# Without zoxide there is no zoxide backend: the log is used instead
+if ${ENHANCD_HISTORY_ZOXIDE_BACKEND} && ! command -v zoxide &>/dev/null; then
+  export ENHANCD_HISTORY_ZOXIDE_BACKEND=false
+fi
+if ${ENHANCD_HISTORY_ZOXIDE_BACKEND}; then
+  export _ENHANCD_VERSION="$_ENHANCD_VERSION ($(zoxide --version))"
+fi
+
 # core files
 for src in ${ENHANCD_ROOT}/src/*.sh
 do
@@ -60,7 +72,8 @@ done
 if [[ ! -d ${ENHANCD_DIR} ]]; then
   mkdir -p "${ENHANCD_DIR}"
 fi
-if [[ ! -f ${ENHANCD_DIR}/enhancd.log ]]; then
+# With the zoxide backend there is no log to make
+if [[ ! -f ${ENHANCD_DIR}/enhancd.log ]] && ! ${ENHANCD_HISTORY_ZOXIDE_BACKEND}; then
   touch "${ENHANCD_DIR}/enhancd.log"
 fi
 
