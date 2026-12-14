@@ -249,6 +249,7 @@ Set these as environment variables before enhancd is loaded (on fish, as univers
 |---|---|---|
 | `ENHANCD_DIR` | `~/.enhancd` | Where the log and your `config.ltsv` are |
 | `ENHANCD_FILTER` | `fzy:fzf:peco:sk:zf` | The filters to use, the first one installed wins |
+| `ENHANCD_HISTORY_ZOXIDE_BACKEND` | `false` | Use zoxide as the history store and search |
 | `ENHANCD_COMMAND` | `cd` | The name of the command enhancd defines |
 | `ENHANCD_ENABLE_HOME` | `true` | List directories on `cd` with no argument |
 | `ENHANCD_ENABLE_HYPHEN` | `true` | List directories on `cd -` |
@@ -334,6 +335,12 @@ set -Ux ENHANCD_FORGET '*/.claude/worktrees/*' '*/.worktrees/*'
 ```
 
 Unlike `ENHANCD_IGNORE`, these directories are recorded and listed while they exist. Missing ones are removed when you next go to a directory picked from the log (`cd` with no argument, `cd <name>` or `cd -`); cancelling the filter removes nothing.
+
+### `ENHANCD_HISTORY_ZOXIDE_BACKEND`
+
+With `true`, [zoxide](https://github.com/ajeetdsouza/zoxide) keeps the history instead of the log: after each `cd`, the directory is added to zoxide, and `cd`, `cd <name>` and `cd -` list the directories from `zoxide query --list` in its frecency order. The log, `ENHANCD_LOG_LIMIT`, `ENHANCD_IGNORE` and `ENHANCD_FORGET` are then not used.
+
+zoxide must be installed; without it, enhancd falls back to the log.
 
 ## How it works
 

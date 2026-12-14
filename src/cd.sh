@@ -177,16 +177,22 @@ __enhancd::cd::before()
 
 __enhancd::cd::after()
 {
-  local log="${ENHANCD_DIR}/enhancd.log"
-  local tmp="${log}.$$.tmp"
-
-  # The core writes the new log to a temporary file, which is then moved
-  # over the log, so a failure or another shell never sees half a log
-  # The missing dirs found while listing are forgotten (ENHANCD_FORGET)
-  if printf '%s' "${_ENHANCD_FORGET}" | __enhancd::core update "${log}" "${tmp}" "${PWD}"; then
-    command mv -f "${tmp}" "${log}"
+  if ${ENHANCD_HISTORY_ZOXIDE_BACKEND}; then
+    # zoxide holds the history of the dirs: add this one there and leave
+    # the log alone (history::pick reads zoxide)
+    zoxide add "${PWD}"
   else
-    command rm -f "${tmp}"
+    local log="${ENHANCD_DIR}/enhancd.log"
+    local tmp="${log}.$$.tmp"
+
+    # The core writes the new log to a temporary file, which is then moved
+    # over the log, so a failure or another shell never sees half a log
+    # The missing dirs found while listing are forgotten (ENHANCD_FORGET)
+    if printf '%s' "${_ENHANCD_FORGET}" | __enhancd::core update "${log}" "${tmp}" "${PWD}"; then
+      command mv -f "${tmp}" "${log}"
+    else
+      command rm -f "${tmp}"
+    fi
   fi
   _ENHANCD_FORGET=""
 
@@ -197,7 +203,9 @@ __enhancd::cd::after()
 
 __enhancd::cd::ready()
 {
-  __enhancd::helper::parse_filter_string "${ENHANCD_FILTER}" \
-  &>/dev/null && [[ -s ${ENHANCD_DIR}/enhancd.log ]]
-  return ${?}
+  if ! __enhancd::helper::parse_filter_string "${ENHANCD_FILTER}" &>/dev/null; then
+    return 1
+  fi
+  # With the zoxide backend the log is not kept: zoxide is the history
+  ${ENHANCD_HISTORY_ZOXIDE_BACKEND} || [[ -s ${ENHANCD_DIR}/enhancd.log ]]
 }
