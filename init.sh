@@ -88,13 +88,13 @@ if [[ ! -f ${ENHANCD_DIR}/enhancd.log ]] && ! ${ENHANCD_HISTORY_ZOXIDE_BACKEND};
 fi
 
 # expose as command
+: "${ENHANCD_COMMAND:=cd}"
+
 if [[ -n ${ZSH_VERSION} ]]; then
-  cd() {
-    __enhancd::cd "$@"
-  }
-  (( $+functions[compdef] )) && compdef _cd cd
+  eval "${ENHANCD_COMMAND}"'() { __enhancd::cd "$@"; }'
+  (( $+functions[compdef] )) && compdef _cd "${ENHANCD_COMMAND}"
 else
-  eval "alias ${ENHANCD_COMMAND:=cd}=__enhancd::cd"
+  eval "alias ${ENHANCD_COMMAND}=__enhancd::cd"
 fi
 
 # Set the filter if empty
