@@ -251,6 +251,7 @@ Set these as environment variables before enhancd is loaded (on fish, as univers
 | `ENHANCD_FILTER` | `fzy:fzf:peco:sk:zf` | The filters to use, the first one installed wins |
 | `ENHANCD_HISTORY_ZOXIDE_BACKEND` | `false` | Use zoxide as the history store and search |
 | `ENHANCD_COMMAND` | `cd` | The name of the command enhancd defines |
+| `ENHANCD_COMPLETION_KEYBIND` | `^I` | Zsh: key for the `cd` tab completion, or `none` to disable it |
 | `ENHANCD_ENABLE_HOME` | `true` | List directories on `cd` with no argument |
 | `ENHANCD_ENABLE_HYPHEN` | `true` | List directories on `cd -` |
 | `ENHANCD_ENABLE_DOUBLE_DOT` | `true` | List directories on `cd ..` |
@@ -281,6 +282,12 @@ To keep `cd` as it is and use enhancd under another name, set this before enhanc
 ```bash
 export ENHANCD_COMMAND=ecd
 ```
+
+### `ENHANCD_COMPLETION_KEYBIND`
+
+On zsh, pressing Tab after `cd` (`cd<Tab><Tab>`) completes the space and then opens the directory picker, inserting the chosen directory into the command line. `cd <name><Tab>` filters the picker by the name. Paths such as `./`, `../` and `~/` keep regular completion.
+
+Set it to another key to bind the picker there, or to `none` to leave Tab alone.
 
 ### `ENHANCD_ENABLE_*` and `ENHANCD_ARG_*`
 

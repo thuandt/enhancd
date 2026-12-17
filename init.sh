@@ -68,6 +68,11 @@ do
   source "${src}"
 done
 
+# tab completion of cd (zsh only)
+if [[ -n ${ZSH_VERSION} ]]; then
+  source "${ENHANCD_ROOT}/src/completion.zsh"
+fi
+
 # make a log file and a root directory
 if [[ ! -d ${ENHANCD_DIR} ]]; then
   mkdir -p "${ENHANCD_DIR}"
