@@ -1,5 +1,7 @@
 # Changelog
 
+## [v3.0.0](https://github.com/thuandt/enhancd/commits/v3.0.0) - 2026-12-25
+
 ## [v3.0.0](https://github.com/babarot/enhancd/compare/v2.5.2...v3.0.0) - 2026-12-13
 
 ### Upgrading from v2
