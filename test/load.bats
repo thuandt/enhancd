@@ -26,6 +26,17 @@ load test_helper
   [[ $(cat "${STATE}/comp") == _cd ]] || _fail "no completion for cd" "$(cat "${STATE}/comp")"
 }
 
+@test "zsh completes cd as cd when a plugin manager intercepts compdef" {
+  only_on zsh
+  # Zinit replaces compdef while loading a deferred plugin and only records
+  # the call, so _comps must still be set directly.
+  CD_CMD='autoload -Uz compinit && compinit -u -D && compdef() { :; } && source "$REPO_ROOT/init.sh" && print -r -- "${_comps[__enhancd::cd]}" >"$ENHANCD_TEST_STATE/comp"; true'
+  run_cd
+  assert_status 0
+  assert_stderr_empty
+  [[ $(cat "${STATE}/comp") == _cd ]] || _fail "no completion for cd" "$(cat "${STATE}/comp")"
+}
+
 @test "zsh completes cd as cd when compinit runs after loading" {
   only_on zsh
   # what a prompt does after .zshrc: run the precmd hooks

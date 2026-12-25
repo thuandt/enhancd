@@ -31,19 +31,21 @@ elif [[ -n ${ZSH_VERSION} ]]; then
   0="${ZERO:-${${0:#$ZSH_ARGZERO}:-${(%):-%N}}}"
   0="${${(M)0:#/*}:-$PWD/$0}"
   ENHANCD_ROOT="${0:A:h}"
-  # Complete __enhancd::cd, which cd is an alias of, as cd. compdef exists
-  # only after compinit, and many users run compinit after loading plugins:
-  # then wait for the first prompt, when .zshrc has finished.
-  if (( ${+functions[compdef]} )); then
-    compdef _cd __enhancd::cd
+  # Complete __enhancd::cd, which cd is an alias of, as cd.
+  # Set _comps directly instead of calling compdef: plugin managers such as
+  # Zinit replace compdef while loading a deferred plugin, only recording the
+  # call for a later replay that can run before the plugin loads. When
+  # compinit has not run yet, wait for the first prompt, when .zshrc has
+  # finished, and register once _comps exists.
+  if (( ${+_comps} )); then
+    _comps[__enhancd::cd]=_cd
   else
     __enhancd::compdef()
     {
+      (( ${+_comps} )) || return 0
+      _comps[__enhancd::cd]=_cd
       add-zsh-hook -d precmd __enhancd::compdef
       unfunction __enhancd::compdef
-      if (( ${+functions[compdef]} )); then
-        compdef _cd __enhancd::cd
-      fi
     }
     autoload -Uz add-zsh-hook
     add-zsh-hook precmd __enhancd::compdef
@@ -67,6 +69,11 @@ for src in ${ENHANCD_ROOT}/src/*.sh
 do
   source "${src}"
 done
+
+# tab completion of cd (zsh only)
+if [[ -n ${ZSH_VERSION} ]]; then
+  source "${ENHANCD_ROOT}/src/completion.zsh"
+fi
 
 # make a log file and a root directory
 if [[ ! -d ${ENHANCD_DIR} ]]; then
