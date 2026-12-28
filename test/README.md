@@ -33,7 +33,8 @@ $ mise run coverage -v         # which statements of the awk core the tests run
 - PATH holds only the tools enhancd needs. The filter is
   `test/bin/enhancd-test-filter`: it records what it is offered and picks
   the line chosen by `ENHANCD_TEST_PICK` (a line number, `match:<text>`, or
-  `none` to cancel).
+  `none` to cancel). `test/bin/enhancd-test-zoxide` is a stand-in for the
+  zoxide command, with a database in the test state dir.
 - fish is run as a user would have it: the plugin is installed in one fish,
   settings are saved as universal variables, and the command runs in a new one.
 

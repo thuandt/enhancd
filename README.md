@@ -345,9 +345,11 @@ Unlike `ENHANCD_IGNORE`, these directories are recorded and listed while they ex
 
 ### `ENHANCD_HISTORY_ZOXIDE_BACKEND`
 
-With `true`, [zoxide](https://github.com/ajeetdsouza/zoxide) keeps the history instead of the log: after each `cd`, the directory is added to zoxide, and `cd`, `cd <name>` and `cd -` list the directories from `zoxide query --list` in its frecency order. The log, `ENHANCD_LOG_LIMIT`, `ENHANCD_IGNORE` and `ENHANCD_FORGET` are then not used.
+With `true`, [zoxide](https://github.com/ajeetdsouza/zoxide) keeps the history instead of the log: after each successful `cd`, the directory is added to zoxide, and `cd`, `cd <name>` and `cd -` list the directories from `zoxide query --list` in its frecency order. The log, `ENHANCD_LOG_LIMIT`, `ENHANCD_IGNORE` and `ENHANCD_FORGET` are then not used.
 
-zoxide must be installed; without it, enhancd falls back to the log.
+When zoxide's own hook is initialized, as with `eval "$(zoxide init zsh)"`, enhancd leaves adding the directory to that hook: each successful `cd` is added once, and jumps with zoxide's own commands update the same history. Without the hook, enhancd adds the directory itself.
+
+zoxide must be installed; without it, enhancd falls back to the log. This backend is available in bash and zsh, not fish.
 
 ## How it works
 

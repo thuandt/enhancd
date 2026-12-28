@@ -54,6 +54,7 @@ _make_path() {
   fi
   ln -sf "${TEST_SHELL_PATH}" "${dir}/${TEST_SHELL_NAME}"
   ln -sf "${TEST_ROOT}/bin/enhancd-test-filter" "${dir}/enhancd-test-filter"
+  ln -sf "${TEST_ROOT}/bin/enhancd-test-zoxide" "${dir}/zoxide"
 }
 
 setup() {
@@ -93,6 +94,15 @@ seed_log() {
   mkdir -p "${ENHANCD_DIR}"
   printf '%s\n' "$@" >"${ENHANCD_DIR}/enhancd.log"
 }
+
+# seed_zoxide writes the zoxide database, most wanted first.
+seed_zoxide() {
+  mkdir -p "${STATE}"
+  printf '%s\n' "$@" >"${STATE}/zoxide_db"
+}
+
+zoxide_lines() { cat "${STATE}/zoxide_db" 2>/dev/null; }
+zoxide_adds() { cat "${STATE}/zoxide_adds" 2>/dev/null; }
 
 # run_cd runs `cd "$@"` in a fresh TEST_SHELL with enhancd loaded.
 # Set START_DIR, OLD_DIR, CD_STDIN or CD_CMD before calling it.

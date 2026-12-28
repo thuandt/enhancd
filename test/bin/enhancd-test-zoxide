@@ -1,0 +1,81 @@
+#!/bin/sh
+# A stand-in for zoxide used by the zoxide backend tests.
+#
+# Its database is a plain file of paths, most wanted first. `add` moves the
+# path to the top; `query --list` prints the paths in that order, leaving
+# out the --exclude dir and keeping those containing the query. Like
+# zoxide, an option-looking query must follow `--`.
+
+state=${ENHANCD_TEST_STATE:?ENHANCD_TEST_STATE is not set}
+db="$state/zoxide_db"
+
+case ${1:-} in
+  --version)
+    echo "zoxide 0.11.0"
+    ;;
+  add)
+    shift
+    [ "${1:-}" = "--" ] && shift
+    if [ "$#" -eq 0 ]; then
+      echo "zoxide: add needs a path" >&2
+      exit 2
+    fi
+    for path in "$@"; do
+      case $path in
+        -*) echo "zoxide: unexpected argument '$path'" >&2; exit 2 ;;
+      esac
+      [ -d "$path" ] || { echo "zoxide: no such directory: $path" >&2; exit 1; }
+      printf '%s\n' "$path" >>"$state/zoxide_adds"
+      new="$db.new.$$"
+      {
+        printf '%s\n' "$path"
+        if [ -f "$db" ]; then
+          P="$path" awk 'BEGIN { p = ENVIRON["P"] } $0 != p' "$db"
+        fi
+      } >"$new"
+      mv "$new" "$db"
+    done
+    ;;
+  query)
+    shift
+    exclude=""
+    query=""
+    while [ "$#" -gt 0 ]; do
+      case $1 in
+        --) shift; break ;;
+        --list) shift ;;
+        --exclude)
+          shift
+          exclude=${1:-}
+          shift
+          ;;
+        --exclude=*)
+          exclude=${1#--exclude=}
+          shift
+          ;;
+        -*)
+          echo "zoxide: unexpected argument '$1'" >&2
+          exit 2
+          ;;
+        *) break ;;
+      esac
+    done
+    if [ "$#" -gt 1 ]; then
+      echo "zoxide: too many arguments" >&2
+      exit 2
+    fi
+    query=${1:-}
+    [ -f "$db" ] || exit 0
+    P="$exclude" Q="$query" awk '
+      BEGIN { ex = ENVIRON["P"]; q = tolower(ENVIRON["Q"]) }
+      {
+        if (ex != "" && $0 == ex) next
+        if (q != "" && index(tolower($0), q) == 0) next
+        print
+      }' "$db"
+    ;;
+  *)
+    echo "zoxide: unsupported test command: ${1:-}" >&2
+    exit 2
+    ;;
+esac

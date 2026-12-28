@@ -15,22 +15,27 @@ __enhancd::history::pick()
         _ENHANCD_PICKED="$(
           {
             printf '%s\n' "${HOME}"
-            zoxide query --list --exclude "${PWD}" 2>/dev/null
-          } | __enhancd::command::awk '!seen[$0]++' | __enhancd::filter::exists
+            __enhancd::history::zoxide_list
+          } \
+            | __enhancd::command::awk '!seen[$0]++' \
+            | __enhancd::filter::exists \
+            | __enhancd::history::abbrev
         )"
         ;;
       mru)
         _ENHANCD_PICKED="$(
-          zoxide query --list --exclude "${PWD}" 2>/dev/null \
+          __enhancd::history::zoxide_list \
             | __enhancd::command::awk '!seen[$0]++' \
             | __enhancd::filter::exists \
-            | head -n "${ENHANCD_HYPHEN_NUM:-10}"
+            | head -n "${ENHANCD_HYPHEN_NUM:-10}" \
+            | __enhancd::history::abbrev
         )"
         ;;
       history)
         _ENHANCD_PICKED="$(
-          zoxide query --list --exclude "${PWD}" ${2:+"${2}"} 2>/dev/null \
-            | __enhancd::filter::exists
+          __enhancd::history::zoxide_list "${2:-}" \
+            | __enhancd::filter::exists \
+            | __enhancd::history::abbrev
         )"
         ;;
       *)
@@ -63,6 +68,41 @@ __enhancd::history::pick()
       _ENHANCD_PICKED="${out}"
       ;;
   esac
+}
+
+# __enhancd::history::zoxide_list [query] prints the dirs from zoxide,
+# excluding the current dir, optionally filtered by query
+__enhancd::history::zoxide_list()
+{
+  if [[ -n ${1:-} ]]; then
+    command zoxide query --list --exclude "${PWD}" -- "${1}" 2>/dev/null
+  else
+    command zoxide query --list --exclude "${PWD}" 2>/dev/null
+  fi
+}
+
+# __enhancd::history::abbrev shows HOME as ~ when ENHANCD_USE_ABBREV is true
+__enhancd::history::abbrev()
+{
+  if ${ENHANCD_USE_ABBREV}; then
+    __enhancd::command::awk '
+      BEGIN { home = ENVIRON["HOME"] }
+      {
+        if (home != "" && home != "/") {
+          if (length($0) == length(home) && index($0, home) == 1) {
+            print "~"
+            next
+          }
+          if (length($0) > length(home) && index($0, home "/") == 1) {
+            print "~" substr($0, length(home) + 1)
+            next
+          }
+        }
+        print
+      }'
+  else
+    command cat
+  fi
 }
 
 # __enhancd::history::select prints the dir picked from _ENHANCD_PICKED

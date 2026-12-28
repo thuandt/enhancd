@@ -54,14 +54,13 @@ fi
 
 export _ENHANCD_VERSION="$(command cat "${ENHANCD_ROOT}/VERSION" 2>/dev/null)"
 
-# 增加版本标识
-# 形如: Version: 2.5.1 (zoxide 0.9.2)
+# Append the zoxide version when the zoxide history backend is enabled.
 # Without zoxide there is no zoxide backend: the log is used instead
 if ${ENHANCD_HISTORY_ZOXIDE_BACKEND} && ! command -v zoxide &>/dev/null; then
   export ENHANCD_HISTORY_ZOXIDE_BACKEND=false
 fi
 if ${ENHANCD_HISTORY_ZOXIDE_BACKEND}; then
-  export _ENHANCD_VERSION="$_ENHANCD_VERSION ($(zoxide --version))"
+  export _ENHANCD_VERSION="$_ENHANCD_VERSION ($(command zoxide --version))"
 fi
 
 # core files

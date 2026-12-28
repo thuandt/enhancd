@@ -165,7 +165,7 @@ __enhancd::cd::builtin()
   __enhancd::cd::before
   builtin cd "${@}"
   code=${?}
-  __enhancd::cd::after
+  __enhancd::cd::after "${code}"
 
   return ${code}
 }
@@ -177,21 +177,28 @@ __enhancd::cd::before()
 
 __enhancd::cd::after()
 {
-  if ${ENHANCD_HISTORY_ZOXIDE_BACKEND}; then
-    # zoxide holds the history of the dirs: add this one there and leave
-    # the log alone (history::pick reads zoxide)
-    zoxide add "${PWD}"
-  else
-    local log="${ENHANCD_DIR}/enhancd.log"
-    local tmp="${log}.$$.tmp"
+  local -i code=${1:-0}
 
-    # The core writes the new log to a temporary file, which is then moved
-    # over the log, so a failure or another shell never sees half a log
-    # The missing dirs found while listing are forgotten (ENHANCD_FORGET)
-    if printf '%s' "${_ENHANCD_FORGET}" | __enhancd::core update "${log}" "${tmp}" "${PWD}"; then
-      command mv -f "${tmp}" "${log}"
+  if (( code == 0 )); then
+    if ${ENHANCD_HISTORY_ZOXIDE_BACKEND}; then
+      # zoxide holds the history of the dirs: add this one there and leave
+      # the log alone (history::pick reads zoxide). When zoxide's own hook
+      # is installed it adds the dir, and skipping it avoids adding twice.
+      if ! __enhancd::cd::zoxide_hook_active; then
+        command zoxide add -- "${PWD}"
+      fi
     else
-      command rm -f "${tmp}"
+      local log="${ENHANCD_DIR}/enhancd.log"
+      local tmp="${log}.$$.tmp"
+
+      # The core writes the new log to a temporary file, which is then moved
+      # over the log, so a failure or another shell never sees half a log
+      # The missing dirs found while listing are forgotten (ENHANCD_FORGET)
+      if printf '%s' "${_ENHANCD_FORGET}" | __enhancd::core update "${log}" "${tmp}" "${PWD}"; then
+        command mv -f "${tmp}" "${log}"
+      else
+        command rm -f "${tmp}"
+      fi
     fi
   fi
   _ENHANCD_FORGET=""
@@ -199,6 +206,22 @@ __enhancd::cd::after()
   if [[ -n ${ENHANCD_HOOK_AFTER_CD} ]]; then
     eval "${ENHANCD_HOOK_AFTER_CD}"
   fi
+}
+
+# __enhancd::cd::zoxide_hook_active tells whether zoxide's own hook is
+# installed. It records the visit, also after a jump with zoxide's command.
+__enhancd::cd::zoxide_hook_active()
+{
+  if [[ -n ${ZSH_VERSION-} ]]; then
+    case " ${chpwd_functions[*]-} " in
+      *" __zoxide_hook "*) return 0 ;;
+    esac
+  else
+    case " ${PROMPT_COMMAND[*]-} " in
+      *__zoxide_hook*) return 0 ;;
+    esac
+  fi
+  return 1
 }
 
 __enhancd::cd::ready()
